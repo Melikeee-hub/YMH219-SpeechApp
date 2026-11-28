@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Drawing;
+using System.Speech.Recognition;
 using System.Speech.Synthesis;
 using System.Windows.Forms;
 
@@ -8,12 +9,16 @@ namespace YMH219_SpeechApp
     public partial class Form1 : Form
     {
         private readonly SpeechSynthesizer _okuyucu = new SpeechSynthesizer();
+        private SpeechRecognitionEngine _dinleyici;
+        private bool _dinlemeAktif;
 
         private RichTextBox rtbMetin;
         private Label lblDurum;
         private Button btnOku;
         private Button btnDuraklat;
         private Button btnTemizle;
+        private Button btnDinle;
+        private Button btnDinlemeyiDurdur;
 
         // Modern Lacivert & Buz Mavisi renk paleti
         private readonly Color LacivertAna = Color.FromArgb(20, 40, 80);
@@ -42,13 +47,13 @@ namespace YMH219_SpeechApp
         private void ArayuzuOlustur()
         {
             this.Text = "YMH219 - Sesli Okuma ve Konuşma Tanıma";
-            this.ClientSize = new Size(640, 410);
+            this.ClientSize = new Size(640, 415);
             this.StartPosition = FormStartPosition.CenterScreen;
 
             rtbMetin = new RichTextBox
             {
                 Location = new Point(20, 20),
-                Size = new Size(600, 250),
+                Size = new Size(600, 235),
                 Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom
             };
 
@@ -56,8 +61,8 @@ namespace YMH219_SpeechApp
             {
                 Name = "btnOku",
                 Text = "Sesli Oku",
-                Location = new Point(20, 288),
-                Size = new Size(120, 38),
+                Location = new Point(20, 270),
+                Size = new Size(115, 38),
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left
             };
             btnOku.Click += btnOku_Click;
@@ -66,8 +71,8 @@ namespace YMH219_SpeechApp
             {
                 Name = "btnDuraklat",
                 Text = "Duraklat / Devam",
-                Location = new Point(150, 288),
-                Size = new Size(150, 38),
+                Location = new Point(143, 270),
+                Size = new Size(145, 38),
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left
             };
             btnDuraklat.Click += btnDuraklat_Click;
@@ -76,17 +81,37 @@ namespace YMH219_SpeechApp
             {
                 Name = "btnTemizle",
                 Text = "Temizle",
-                Location = new Point(310, 288),
-                Size = new Size(110, 38),
+                Location = new Point(296, 270),
+                Size = new Size(105, 38),
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left
             };
             btnTemizle.Click += btnTemizle_Click;
+
+            btnDinle = new Button
+            {
+                Name = "btnDinle",
+                Text = "Dinlemeye Başla",
+                Location = new Point(20, 318),
+                Size = new Size(140, 38),
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+            btnDinle.Click += btnDinle_Click;
+
+            btnDinlemeyiDurdur = new Button
+            {
+                Name = "btnDinlemeyiDurdur",
+                Text = "Dinlemeyi Durdur",
+                Location = new Point(168, 318),
+                Size = new Size(150, 38),
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+            btnDinlemeyiDurdur.Click += btnDinlemeyiDurdur_Click;
 
             lblDurum = new Label
             {
                 Name = "lblDurum",
                 Text = "Durum: Hazır",
-                Location = new Point(20, 354),
+                Location = new Point(20, 372),
                 AutoSize = true,
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left
             };
@@ -95,6 +120,8 @@ namespace YMH219_SpeechApp
             this.Controls.Add(btnOku);
             this.Controls.Add(btnDuraklat);
             this.Controls.Add(btnTemizle);
+            this.Controls.Add(btnDinle);
+            this.Controls.Add(btnDinlemeyiDurdur);
             this.Controls.Add(lblDurum);
         }
 
@@ -195,6 +222,78 @@ namespace YMH219_SpeechApp
             DurumuGuncelle("Metin temizlendi");
         }
 
+        private void btnDinle_Click(object sender, EventArgs e)
+        {
+            if (_dinlemeAktif) return;
+
+            try
+            {
+                if (_dinleyici == null)
+                {
+                    _dinleyici = new SpeechRecognitionEngine();
+                    _dinleyici.LoadGrammar(new DictationGrammar());
+                    _dinleyici.SpeechRecognized += Dinleyici_SpeechRecognized;
+                    _dinleyici.SetInputToDefaultAudioDevice();
+                }
+
+                _dinleyici.RecognizeAsync(RecognizeMode.Multiple);
+                _dinlemeAktif = true;
+                DurumuGuncelle("Mikrofon aktif (konuşma tanıma çalışıyor)");
+            }
+            catch (Exception ex)
+            {
+                _dinlemeAktif = false;
+                DurumuGuncelle("Mikrofon/tanıma hatası");
+                MessageBox.Show(
+                    $"Mikrofon veya konuşma tanıma servisine erişilemedi.\nWindows dil/konuşma paketlerini ve mikrofon iznini kontrol edin.\n\nDetay: {ex.Message}",
+                    "Mikrofon Hatası", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btnDinlemeyiDurdur_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (_dinleyici != null && _dinlemeAktif)
+                {
+                    _dinleyici.RecognizeAsyncStop();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Mikrofon kapatılırken hata oluştu:\n{ex.Message}", "Hata",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                _dinlemeAktif = false;
+                DurumuGuncelle("Mikrofon kapalı");
+            }
+        }
+
+        private void Dinleyici_SpeechRecognized(object sender, SpeechRecognizedEventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(e.Result?.Text)) return;
+
+            if (InvokeRequired)
+            {
+                Invoke(new Action(() => MetneEkle(e.Result.Text)));
+            }
+            else
+            {
+                MetneEkle(e.Result.Text);
+            }
+        }
+
+        private void MetneEkle(string eklenecekMetin)
+        {
+            if (!string.IsNullOrWhiteSpace(rtbMetin.Text))
+            {
+                rtbMetin.AppendText(" ");
+            }
+            rtbMetin.AppendText(eklenecekMetin);
+        }
+
         private void DurumuGuncelle(string durumMesaji)
         {
             lblDurum.Text = $"Durum: {durumMesaji}";
@@ -210,6 +309,25 @@ namespace YMH219_SpeechApp
             {
                 DurumuGuncelle("Hazır");
             }
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            try
+            {
+                _okuyucu.Dispose();
+                if (_dinleyici != null)
+                {
+                    _dinleyici.RecognizeAsyncCancel();
+                    _dinleyici.Dispose();
+                }
+            }
+            catch
+            {
+                // Form kapanırken ses/tanıma nesnelerinin temizliğinde oluşan hatalar yok sayılır
+            }
+
+            base.OnFormClosing(e);
         }
     }
 }
