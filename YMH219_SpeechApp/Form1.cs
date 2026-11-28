@@ -9,6 +9,12 @@ namespace YMH219_SpeechApp
     {
         private readonly SpeechSynthesizer _okuyucu = new SpeechSynthesizer();
 
+        private RichTextBox rtbMetin;
+        private Label lblDurum;
+        private Button btnOku;
+        private Button btnDuraklat;
+        private Button btnTemizle;
+
         // Modern Lacivert & Buz Mavisi renk paleti
         private readonly Color LacivertAna = Color.FromArgb(20, 40, 80);
         private readonly Color LacivertVurgu = Color.FromArgb(30, 64, 124);
@@ -21,10 +27,71 @@ namespace YMH219_SpeechApp
         public Form1()
         {
             InitializeComponent();
+            ArayuzuOlustur();
             TemayiUygula();
+
             _okuyucu.SetOutputToDefaultAudioDevice();
             _okuyucu.SpeakCompleted += Okuyucu_SpeakCompleted;
             DurumuGuncelle("Hazır");
+        }
+
+        private void ArayuzuOlustur()
+        {
+            this.Text = "YMH219 - Sesli Okuma ve Konuşma Tanıma";
+            this.ClientSize = new Size(640, 400);
+            this.StartPosition = FormStartPosition.CenterScreen;
+
+            rtbMetin = new RichTextBox
+            {
+                Location = new Point(20, 20),
+                Size = new Size(600, 250),
+                Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom
+            };
+
+            btnOku = new Button
+            {
+                Name = "btnOku",
+                Text = "Sesli Oku",
+                Location = new Point(20, 288),
+                Size = new Size(120, 38),
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+            btnOku.Click += btnOku_Click;
+
+            btnDuraklat = new Button
+            {
+                Name = "btnDuraklat",
+                Text = "Duraklat / Devam",
+                Location = new Point(150, 288),
+                Size = new Size(150, 38),
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+            btnDuraklat.Click += btnDuraklat_Click;
+
+            btnTemizle = new Button
+            {
+                Name = "btnTemizle",
+                Text = "Temizle",
+                Location = new Point(310, 288),
+                Size = new Size(110, 38),
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+            btnTemizle.Click += btnTemizle_Click;
+
+            lblDurum = new Label
+            {
+                Name = "lblDurum",
+                Text = "Durum: Hazır",
+                Location = new Point(20, 344),
+                AutoSize = true,
+                Anchor = AnchorStyles.Bottom | AnchorStyles.Left
+            };
+
+            this.Controls.Add(rtbMetin);
+            this.Controls.Add(btnOku);
+            this.Controls.Add(btnDuraklat);
+            this.Controls.Add(btnTemizle);
+            this.Controls.Add(lblDurum);
         }
 
         private void TemayiUygula()
