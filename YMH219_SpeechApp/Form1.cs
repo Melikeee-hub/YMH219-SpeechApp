@@ -35,10 +35,14 @@ namespace YMH219_SpeechApp
             DurumuGuncelle("Hazır");
         }
 
+        private void Form1_Load(object sender, EventArgs e)
+        {
+        }
+
         private void ArayuzuOlustur()
         {
             this.Text = "YMH219 - Sesli Okuma ve Konuşma Tanıma";
-            this.ClientSize = new Size(640, 400);
+            this.ClientSize = new Size(640, 410);
             this.StartPosition = FormStartPosition.CenterScreen;
 
             rtbMetin = new RichTextBox
@@ -82,7 +86,7 @@ namespace YMH219_SpeechApp
             {
                 Name = "lblDurum",
                 Text = "Durum: Hazır",
-                Location = new Point(20, 344),
+                Location = new Point(20, 354),
                 AutoSize = true,
                 Anchor = AnchorStyles.Bottom | AnchorStyles.Left
             };
